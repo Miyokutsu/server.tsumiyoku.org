@@ -1,0 +1,21 @@
+# Wiki à la racine
+tsumiyoku.org, www.tsumiyoku.org {
+    encode gzip
+    reverse_proxy wiki:8081
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
+
+# Site gouvernemental
+gov.tsumiyoku.org {
+    encode gzip
+    reverse_proxy gov:8080
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}

@@ -1,0 +1,67 @@
+version: "3.9"
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - gov
+      - wiki
+
+  pg:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?set in .env}
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:? set in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U state_user -d tsumiyoku" ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  gov:
+    build:
+      context: .
+      dockerfile: modules/gov/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL_GOV}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:? set in .env}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?set in .env}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set in .env}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set in .env}
+      SERVER_PORT: "8080"
+    depends_on:
+      - pg
+
+  wiki:
+    build:
+      context: .
+      dockerfile: apps/wiki/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL_WIKI}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:? set in .env}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?set in .env}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set in .env}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set in .env}
+      SERVER_PORT: "8081"
+    depends_on:
+      - pg
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pg_data:
